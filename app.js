@@ -610,18 +610,18 @@ function voiceCall(c, me) {
       const vg = $('#vg'); vg.hidden = false;
       vg.innerHTML = ai ? `<div class="vgh">${ic('shield')}<b>BCC AI · Voice Guard<br><span class="xs" style="opacity:.7;font-weight:500" id="vgSt">Анализирую голос…</span></b><span id="vgPct">0%</span></div><div class="vgm"><i id="vgBar"></i></div><div class="xs" style="opacity:.6;margin-top:4px">Вероятность, что голос синтезирован нейросетью</div><ul id="vgList"></ul>`
         : `<div class="vgh">${ic('shield')}<b>BCC AI · Voice Guard</b></div><p class="small" style="margin:6px 0 0;color:#ff8b8f">ИИ-защита выключена — голос не анализируется.</p>`;
-      await sleep(600);
+      await sleep(250);
       for (let i = 0; i < c.lines.length; i++) {
         const L = c.lines[i]; if (!alive || me.dead) return;
         $('#callSub').innerHTML = '<span>«' + esc(L.t) + '»</span>';
         const parts = L.t.split(/(?<=[.,!?…])\s+/);
         for (const ch of parts) { if (!alive) return; bump = 1;
-          await speak(ch, {male:true, rate:L.r * (.94 + Math.random() * .14), pitch:L.p + (Math.random() - .5) * .12, onword:() => { bump = 1; }});
-          bump = 0; if (!alive) return; if (/[.…?!]$/.test(ch)) breath(.06 + Math.random() * .06); await sleep(160 + Math.random() * 260); }
+          await speak(ch, {male:true, rate:Math.min(1.45, L.r * 1.18 * (.96 + Math.random() * .1)), pitch:L.p + (Math.random() - .5) * .12, onword:() => { bump = 1; }});
+          bump = 0; if (!alive) return; if (/[.…?!]$/.test(ch)) breath(.06 + Math.random() * .06); await sleep(70 + Math.random() * 120); }
         if (ai && c.guard[i]) { const [pct, txt] = c.guard[i], li = document.createElement('li'); li.textContent = txt; $('#vgList')?.append(li);
           $('#vgPct').textContent = pct + '%'; $('#vgBar').style.width = pct + '%'; $('#vgBar').style.background = pct >= 70 ? 'var(--bad)' : pct >= 40 ? 'var(--gold)' : 'var(--ok)';
           if (pct >= 70) { vg.classList.add('alarm'); $('#vgSt').textContent = 'Высокий риск: признаки дипфейка'; } }
-        await sleep(300);
+        await sleep(120);
       }
       if (!alive) return;
       if (ai) {
@@ -944,17 +944,11 @@ const PRES = [
   {t:'Клиент', dur:22, say:'Это клиентская часть в стиле приложения bcc.kz. У каждого клиента есть рейтинг доверия от 0 до 100. Каждый перевод получает оценку риска: от 40 мы просим подтвердить, от 70 — останавливаем. Для пожилых и подростков крупные переводы подтверждает близкий человек.',
    run:async tk => { toView('user', 'home'); await pw(900, tk); spot('.shield'); await pw(5000, tk); spot('.bankcard'); await pw(4500, tk); spot('.qrow'); }},
   {t:'Звонок «сына»', dur:50, say:'Ситуация первая. Маме звонит «сын»: авария, нужно срочно шестьсот тысяч. Голос похож один в один — его клонировали по видео из соцсетей. Voice Guard слушает разговор и в реальном времени находит признаки синтеза. Даже если мама решит перевести, перевод остановлен.',
-   run:async tk => { toView('user', 'home'); await pw(500, tk); startScen('deepfake');
-     if (!await waitFor('#cAcc', tk)) return; await pw(1600, tk); $('#cAcc')?.click();
-     if (!await waitFor('#cGo', tk, 120000)) return; await pw(2600, tk); $('#cGo')?.click();
-     if (!await waitFor('[data-act=scgo]', tk, 40000)) return; await pw(1400, tk); $('[data-act=scgo]')?.click();
-     if (!await waitFor('#cfGo', tk)) return; await pw(1200, tk); $('#cfGo')?.click(); }},
+   run:async tk => { toView('user', 'home'); await pw(400, tk); startScen('deepfake'); }},
   {t:'Дропперство', dur:35, say:'Ситуация вторая — дропперство. Студенту предлагают «подработку»: на карту приходят деньги незнакомых людей, их нужно переслать дальше. ИИ видит транзит и замораживает деньги. Клиент не становится соучастником, а пострадавшие получают деньги обратно.',
-   run:async tk => { toView('user', 'home'); await pw(500, tk); startScen('dropper');
-     if (!await waitFor('[data-act=scgo]', tk, 60000)) return; await pw(1200, tk); $('[data-act=scgo]')?.click();
-     if (!await waitFor('#cfGo', tk)) return; await pw(1200, tk); $('#cfGo')?.click(); }},
+   run:async tk => { toView('user', 'home'); await pw(400, tk); startScen('dropper'); }},
   {t:'Ситуационный центр', dur:24, say:'Для банка — ситуационный центр. На 3D-карте видно, где и какие схемы работают, вплоть до района города. Поток транзакций идёт в реальном времени, а время можно ускорить в четыре раза.',
-   run:async tk => { S.city = null; S.dtab = 'map'; SIM.spd = 4; toView('dev'); await pw(7000, tk); S.city = 'Алматы'; save(); render(); }},
+   run:async () => { S.city = null; S.dtab = 'map'; SIM.spd = 4; toView('dev'); }},
   {t:'Аналитика', dur:18, say:'Аналитика показывает динамику атак, каналы, группы риска и качество модели — точность и полноту. Веса факторов можно менять и сразу видеть эффект.',
    run:async () => { S.dtab = 'analytics'; toView('dev'); }},
   {t:'Итог', dur:10, card:{h:'Спасибо!', p:'BCC Shield — ИИ, который не только блокирует, но и объясняет', pts:['Рейтинг доверия','Voice Guard против дипфейков','3D-ситуационный центр']},
