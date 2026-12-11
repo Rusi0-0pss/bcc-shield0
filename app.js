@@ -340,13 +340,30 @@ const SVC = [
 function vServices() {
   return `<h1>Сервисы</h1>${SVC.map(([h, items]) => `<h3 class="sech">${h}</h3><div class="cats">${items.map(([k, n, i], j) => `<button data-act="svc" data-v="${k}"><span class="qi" style="background:${PAL[(j + h.length) % PAL.length]}">${ic(i)}</span>${n}</button>`).join('')}</div>`).join('')}`;
 }
+function trust100(u) {
+  const [ln, lc] = level(u.score), at = v => `style="left:${v}%"`;
+  return `<section class="panel t100" id="trust100"><div class="t100h">${ic('shield')}<div><h2>Система 100 баллов BCC Shield</h2><p class="small mute">Два числа от 0 до 100: насколько банк доверяет клиенту и насколько опасен каждый перевод</p></div></div>
+  <div class="t100g">
+    <div class="t100c"><h3>Рейтинг доверия клиента</h3><div style="display:flex;gap:18px;align-items:center">${ring(u.score, 120)}<div><span class="tag ${lc}" style="font-size:15px">${ln}</span><p class="xs mute" style="margin-top:8px">Растёт со временем, падает после рискованных операций</p></div></div>
+      <div class="zbar"><i class="z bad" style="width:50%"></i><i class="z warn" style="width:30%"></i><i class="z ok" style="width:20%"></i><b class="zm" ${at(u.score)}>${u.score}</b></div>
+      <div class="zl"><span><b>0–49</b>лимит 100 000 ₸ в сутки</span><span><b>50–79</b>доп. проверка крупных переводов</span><span><b>80–100</b>без ограничений</span></div></div>
+    <div class="t100c"><h3>Риск каждого перевода</h3><p class="small mute" style="margin:0 0 6px">ИИ считает за доли секунды по 20+ признакам: звонок во время перевода, новый получатель, транзит денег, жалобы на карту</p>
+      <div class="zbar"><i class="z ok" style="width:40%"></i><i class="z warn" style="width:30%"></i><i class="z bad" style="width:30%"></i></div>
+      <div class="zl"><span><b>0–39</b>пропустить — клиент ничего не замечает</span><span><b>40–69</b>предупредить и спросить</span><span><b>70–100</b>остановить и объяснить</span></div></div>
+  </div>
+  <div class="t100r">
+    <div><b class="plus">+1</b><span>за каждые 30 дней без инцидентов</span></div>
+    <div><b style="color:var(--bad)">−5…−30</b><span>за остановленную рискованную операцию</span></div>
+    <div><b>↺</b><span>апелляция возвращает баллы, если перевод был честным</span></div>
+    <div><b>55+ · 9–18</b><span>крупные переводы подтверждает доверенное лицо</span></div>
+  </div></section>`;
+}
 function vProfile() {
   const u = S.user, [ln, lc] = level(u.score), prot = protectedAge(u.age);
   const ptag = {auto:'', appeal:'<span class="tag t-info">Апелляция</span>', restored:'<span class="tag t-ok">Возвращено</span>', rejected:'<span class="tag t-bad">Отклонено</span>'};
   return `<button class="lnk" data-act="go" data-v="home">‹ Главная</button><h1>Профиль и безопасность</h1>
-  <div class="grid2">
-    <div class="panel"><h3>BCC Shield · рейтинг доверия</h3><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${ring(u.score)}<div><span class="tag ${lc}" style="font-size:15px">${ln}</span>
-      <p class="small" style="margin-top:10px">80–100 — без ограничений<br>50–79 — доп. проверка крупных переводов<br>0–49 — лимит 100 000 ₸ в сутки</p><p class="xs mute">+1 балл за каждые 30 дней без инцидентов</p></div></div></div>
+  ${trust100(u)}
+  <div style="margin-top:16px">
     <div class="panel"><h3>Личные данные</h3>
       <label for="pName">ФИО</label><input id="pName" value="${esc(u.name)}" data-in="name">
       <div class="grid2" style="gap:12px"><div><label for="pAge">Возраст</label><input id="pAge" type="number" min="6" max="100" value="${u.age}" data-in="age"></div><div><label>Город</label><input value="${esc(u.city)}" disabled></div></div>
@@ -938,11 +955,13 @@ function opInfo(oid) {
 
 /* ---------- режим презентации: 7 шагов, 3 минуты ---------- */
 const PRES = [
-  {t:'Приложение клиента', dur:30, say:'Клиентская часть в стиле bcc.kz: рейтинг доверия от 0 до 100 и проверка каждого перевода ИИ — с объяснением решения.',
+  {t:'Приложение клиента', dur:20, say:'Клиентская часть в стиле bcc.kz: рейтинг доверия от 0 до 100 и проверка каждого перевода ИИ — с объяснением решения.',
    run:async tk => { toView('user', 'home'); await pw(900, tk); spot('.shield'); }},
-  {t:'Дропперство', dur:90, say:'Студента вербуют в дропперы: на карту приходят деньги незнакомых, его просят переслать 340 000 ₸ дальше. BCC AI видит транзит и останавливает перевод.',
+  {t:'Система 100 баллов', dur:30, say:'Рейтинг доверия клиента и риск каждого перевода — от 0 до 100. До 40 перевод проходит незаметно, от 70 — ИИ останавливает его и объясняет почему.',
+   run:async tk => { toView('user', 'profile'); await pw(700, tk); spot('#trust100'); }},
+  {t:'Дропперство', dur:80, say:'Студента вербуют в дропперы: на карту приходят деньги незнакомых, его просят переслать 340 000 ₸ дальше. BCC AI видит транзит и останавливает перевод.',
    run:async tk => { toView('user', 'home'); await pw(400, tk); startScen('dropper'); }},
-  {t:'Ситуационный центр', dur:40, say:'3D-карта схем мошенничества по городам и районам. Время ускорено в 4 раза: каждая вспышка — остановленная операция.',
+  {t:'Ситуационный центр', dur:30, say:'3D-карта схем мошенничества по городам и районам. Время ускорено в 4 раза: каждая вспышка — остановленная операция.',
    run:async () => { endScen(true); S.city = null; S.dtab = 'map'; SIM.spd = 4; toView('dev'); }},
   {t:'Аналитика', dur:20, say:'Поток проверок в реальном времени, качество модели, каналы атак и группы риска.',
    run:async () => { S.dtab = 'analytics'; toView('dev'); }}
