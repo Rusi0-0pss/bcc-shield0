@@ -115,7 +115,7 @@ function score(op, bal = S.user.balance) {
   const hits = [...h].filter(k => S.w[k] != null).sort((a, b) => S.w[b] - S.w[a]);
   return {risk:Math.min(100, hits.reduce((s, k) => s + S.w[k], 0)), hits};
 }
-const protectedAge = a => (a >= 6 && a <= 18) || a >= 55;
+const protectedAge = a => (a >= 9 && a <= 18) || a >= 55;
 
 function runOp(op) {
   return new Promise(res => {
@@ -182,7 +182,7 @@ function warnOp(op, sc, res) {
 function guardianFlow(op, sc, pts, res) {
   const g = S.user.guardian, pct = Math.round(op.amount / S.user.balance * 100);
   modal(`<h2>Нужно подтверждение доверенного лица</h2>
-    <p class="small">Для клиентов 6–18 и 55+ переводы больше 70% баланса подтверждает близкий человек. Этот перевод — <b>${pct}% баланса</b>.</p>
+    <p class="small">Для клиентов 9–18 и 55+ переводы больше 70% баланса подтверждает близкий человек. Этот перевод — <b>${pct}% баланса</b>.</p>
     <p class="small mute">Запрос отправлен: ${esc(g.name)} (${esc(g.rel)}), ${esc(g.phone)}. Ожидание до 30 минут.</p>
     <div class="gphone"><div class="xs" style="opacity:.7">Телефон: ${esc(g.name)}</div>
       <div style="background:#ffffff14;border-radius:12px;padding:12px;margin:8px 0"><b>BCC Shield · нужно ваше решение</b>
@@ -310,7 +310,7 @@ function vTransfer() {
   <div class="grid2"><div class="panel">${form}</div>
   <div class="stackv"><div class="panel shieldnote"><h3>${ic('shield')} BCC Shield проверяет каждый перевод</h3>
     <p class="small">Оценка риска 0–100: от ${S.thr.warn} — попросим подтвердить, от ${S.thr.block} — остановим перевод. Баллы доверия, снятые по ошибке, можно вернуть через апелляцию.</p>
-    <p class="small">${protectedAge(S.user.age) ? `<span class="tag t-info">Защита близких включена</span> Переводы больше 70% баланса подтверждает ${esc(S.user.guardian.name)}.` : 'Для клиентов 6–18 и 55+ крупные переводы подтверждает доверенное лицо.'}</p></div>
+    <p class="small">${protectedAge(S.user.age) ? `<span class="tag t-info">Защита близких включена</span> Переводы больше 70% баланса подтверждает ${esc(S.user.guardian.name)}.` : 'Для клиентов 9–18 и 55+ крупные переводы подтверждает доверенное лицо.'}</p></div>
     <div class="panel"><h3>Лимиты</h3><div class="fac"><span>Доступно на карте</span><b>${fmt(S.user.balance)}</b></div><div class="fac"><span>Лимит на операцию</span><b>${fmt(S.card.limit)}</b></div><button class="lnk" data-act="card">Изменить в настройках карты ›</button></div></div></div>`;
 }
 function vPay() {
@@ -350,7 +350,7 @@ function vProfile() {
     <div class="panel"><h3>Личные данные</h3>
       <label for="pName">ФИО</label><input id="pName" value="${esc(u.name)}" data-in="name">
       <div class="grid2" style="gap:12px"><div><label for="pAge">Возраст</label><input id="pAge" type="number" min="6" max="100" value="${u.age}" data-in="age"></div><div><label>Город</label><input value="${esc(u.city)}" disabled></div></div>
-      <p class="xs mute" style="margin-top:8px">${prot ? '<span class="tag t-info">Защита близких активна</span> по возрасту' : 'Защита близких включается автоматически для 6–18 и 55+'}</p></div>
+      <p class="xs mute" style="margin-top:8px">${prot ? '<span class="tag t-info">Защита близких активна</span> по возрасту' : 'Защита близких включается автоматически для 9–18 и 55+'}</p></div>
   </div>
   <div class="panel" style="margin-top:16px"><h3>Безопасность</h3>
     ${[['dcvv','Динамический CVV','Код меняется раз в час'],['loginNotify','Уведомления о входе','Push при входе с нового устройства'],['selfban','Добровольный отказ от займов','Самозапрет через eGov: мошенники не смогут оформить кредит на вас']].map(([k, n, d]) => `<div class="row"><span class="qi" style="background:#E3FFD9">${ic('shield')}</span><span><b>${n}</b><br><span class="xs mute">${d}</span></span><button class="sw ${S.sec[k] ? 'on' : ''}" data-act="sec" data-v="${k}" role="switch" aria-checked="${!!S.sec[k]}" aria-label="${n}"><i></i></button></div>`).join('')}
@@ -358,7 +358,7 @@ function vProfile() {
   <div class="panel" style="margin-top:16px"><h3>История баллов</h3><div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Причина</th><th>Баллы</th><th>Статус</th><th></th></tr></thead><tbody>
     ${S.pts.map(p => `<tr><td>${dt(p.ts)}</td><td>${esc(p.reason)}</td><td class="n" style="color:${p.delta < 0 ? 'var(--bad)' : 'var(--ok)'}">${p.delta > 0 ? '+' : ''}${p.delta}</td><td>${ptag[p.st] || ''}</td><td>${p.delta < 0 && p.st === 'auto' ? `<button class="btn sm sec" data-act="appeal" data-id="${p.id}">Оспорить</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="grid2" style="margin-top:16px">
-    <div class="panel"><h3>Доверенное лицо</h3><p class="small mute">Подтверждает переводы больше 70% баланса, если вам 6–18 или 55+ лет.</p>
+    <div class="panel"><h3>Доверенное лицо</h3><p class="small mute">Подтверждает переводы больше 70% баланса, если вам 9–18 или 55+ лет.</p>
       <label for="gN">Имя</label><input id="gN" value="${esc(u.guardian.name)}" data-in="gname">
       <div class="grid2" style="gap:12px"><div><label for="gR">Кем приходится</label><input id="gR" value="${esc(u.guardian.rel)}" data-in="grel"></div><div><label for="gP">Телефон</label><input id="gP" value="${esc(u.guardian.phone)}" data-in="gphone"></div></div></div>
     <div class="panel"><h3>Мои апелляции</h3>${S.appeals.length ? S.appeals.map(a => `<div class="op"><div class="t"><b>${esc(a.reason)}</b><span class="xs mute">${esc(a.ptsReason)} · ${dt(a.ts)}</span></div>${{pending:'<span class="tag t-info">На рассмотрении</span>', restored:'<span class="tag t-ok">Баллы возвращены</span>', rejected:'<span class="tag t-bad">Отклонена</span>'}[a.st]}</div>`).join('') : '<div class="empty">Апелляций нет. Оспорить списание можно в истории баллов.</div>'}</div>
