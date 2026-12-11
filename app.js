@@ -547,7 +547,7 @@ async function step([k, a, b], me) {
   else if (k === 'call') await callScreen(a, me);
   else if (k === 'vcall') await voiceCall(a, me);
   else if (k === 'aiNote') { if (S.ai) { await sleep(500); addMsg('bank', `<b>BCC</b><br>${txt}`); } }
-  else if (k === 'say') { await sleep(500); addMsg('sys real', `📞 <b>Настоящий Арман:</b> «${txt}»`); await speak(a, {male:true, rate:1, pitch:1}); }
+  else if (k === 'say') { await sleep(500); addMsg('sys real', `📞 <b>Настоящий Арман:</b> «${txt}»`); await sleep(1200); }
   else if (k === 'effect') {
     if (a === 'arrest') { S.user.arrested = true; note('Операции по счёту ограничены'); }
     if (a === 'refund' && me.incomes) { S.user.balance -= me.incomes; S.ops.unshift({id:id(), ts:Date.now(), title:'Возврат отправителям', sub:'Возврат ошибочных поступлений', amt:-me.incomes, st:'ok'}); me.incomes = 0; }
@@ -620,7 +620,7 @@ function voiceCall(c, me) {
       bars.forEach((b, i) => { const env = Math.sin(i / bars.length * Math.PI); b.style.height = (4 + env * lvl * (14 + Math.random() * 40)) + 'px'; }); raf = requestAnimationFrame(anim); };
     $('#cDecl').onclick = () => finish(true);
     $('#cAcc').onclick = async () => {
-      stopRing(); audio(); ambience(); anim();
+      stopRing(); anim();
       const t0 = Date.now(); clock = setInterval(() => { const s2 = Math.floor((Date.now() - t0) / 1000), st = $('#callSt'); if (st) st.textContent = `Идёт разговор ${String(Math.floor(s2 / 60)).padStart(2, '0')}:${String(s2 % 60).padStart(2, '0')}`; }, 500);
       $('#callBtns').innerHTML = `<button class="rb" style="background:var(--bad)" id="cHang" aria-label="Положить трубку">${ic('x')}</button>`;
       $('#cHang').onclick = () => finish(true);
@@ -638,8 +638,9 @@ function voiceCall(c, me) {
         $('#callSub').innerHTML = '<span>«' + esc(L.t) + '»</span>';
         const parts = L.t.split(/(?<=[.,!?…])\s+/);
         for (const ch of parts) { if (!alive) return; if (late()) break; bump = 1;
-          await Promise.race([sleep(Math.max(0, T_END - Date.now())), speak(ch, {male:true, rate:Math.min(1.45, L.r * 1.18 * (.96 + Math.random() * .1)), pitch:L.p + (Math.random() - .5) * .12, onword:() => { bump = 1; }})]);
-          bump = 0; if (!alive) return; if (/[.…?!]$/.test(ch)) breath(.06 + Math.random() * .06); await sleep(50 + Math.random() * 80); }
+          const dur = Math.min(Math.max(0, T_END - Date.now()), 150 + ch.length * 35), tEnd = Date.now() + dur;
+          while (alive && Date.now() < tEnd) { bump = 1; await sleep(110 + Math.random() * 90); }
+          bump = 0; if (!alive) return; await sleep(50 + Math.random() * 80); }
         showG(c.guard[i]); await sleep(80);
       }
       clearTimeout(cut); bump = 0;

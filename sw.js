@@ -1,5 +1,5 @@
 // Офлайн-кэш: приложение открывается без интернета после первого запуска
-const CACHE = 'bccshield-web-6';
+const CACHE = 'bccshield-web-7';
 const FILES = ['./', './index.html', './styles.css', './data.js', './app.js', './city3d.js', './lib/three.min.js', './lib/OrbitControls.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
