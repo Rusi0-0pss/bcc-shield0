@@ -628,19 +628,26 @@ function voiceCall(c, me) {
       vg.innerHTML = ai ? `<div class="vgh">${ic('shield')}<b>BCC AI · Voice Guard<br><span class="xs" style="opacity:.7;font-weight:500" id="vgSt">Анализирую голос…</span></b><span id="vgPct">0%</span></div><div class="vgm"><i id="vgBar"></i></div><div class="xs" style="opacity:.6;margin-top:4px">Вероятность, что голос синтезирован нейросетью</div><ul id="vgList"></ul>`
         : `<div class="vgh">${ic('shield')}<b>BCC AI · Voice Guard</b></div><p class="small" style="margin:6px 0 0;color:#ff8b8f">ИИ-защита выключена — голос не анализируется.</p>`;
       await sleep(250);
-      for (let i = 0; i < c.lines.length; i++) {
+      const T_END = Date.now() + 8400, late = () => Date.now() >= T_END;
+      const cut = setTimeout(() => { if (alive) try { speechSynthesis.cancel(); } catch (e) {} }, 8400);
+      const showG = g => { if (!ai || !g) return; const [pct, txt] = g, li = document.createElement('li'); li.textContent = txt; $('#vgList')?.append(li);
+        $('#vgPct').textContent = pct + '%'; $('#vgBar').style.width = pct + '%'; $('#vgBar').style.background = pct >= 70 ? 'var(--bad)' : pct >= 40 ? 'var(--gold)' : 'var(--ok)';
+        if (pct >= 70) { vg.classList.add('alarm'); $('#vgSt').textContent = 'Высокий риск: признаки дипфейка'; } };
+      for (let i = 0; i < c.lines.length && !late(); i++) {
         const L = c.lines[i]; if (!alive || me.dead) return;
         $('#callSub').innerHTML = '<span>«' + esc(L.t) + '»</span>';
         const parts = L.t.split(/(?<=[.,!?…])\s+/);
-        for (const ch of parts) { if (!alive) return; bump = 1;
-          await speak(ch, {male:true, rate:Math.min(1.45, L.r * 1.18 * (.96 + Math.random() * .1)), pitch:L.p + (Math.random() - .5) * .12, onword:() => { bump = 1; }});
-          bump = 0; if (!alive) return; if (/[.…?!]$/.test(ch)) breath(.06 + Math.random() * .06); await sleep(70 + Math.random() * 120); }
-        if (ai && c.guard[i]) { const [pct, txt] = c.guard[i], li = document.createElement('li'); li.textContent = txt; $('#vgList')?.append(li);
-          $('#vgPct').textContent = pct + '%'; $('#vgBar').style.width = pct + '%'; $('#vgBar').style.background = pct >= 70 ? 'var(--bad)' : pct >= 40 ? 'var(--gold)' : 'var(--ok)';
-          if (pct >= 70) { vg.classList.add('alarm'); $('#vgSt').textContent = 'Высокий риск: признаки дипфейка'; } }
-        await sleep(120);
+        for (const ch of parts) { if (!alive) return; if (late()) break; bump = 1;
+          await Promise.race([sleep(Math.max(0, T_END - Date.now())), speak(ch, {male:true, rate:Math.min(1.45, L.r * 1.18 * (.96 + Math.random() * .1)), pitch:L.p + (Math.random() - .5) * .12, onword:() => { bump = 1; }})]);
+          bump = 0; if (!alive) return; if (/[.…?!]$/.test(ch)) breath(.06 + Math.random() * .06); await sleep(50 + Math.random() * 80); }
+        showG(c.guard[i]); await sleep(80);
       }
+      clearTimeout(cut); bump = 0;
       if (!alive) return;
+      // всё, что не успели показать за 10 секунд, — быстро в конце
+      for (let i = $('#vgList')?.children.length || 0; ai && i < c.guard.length; i++) { showG(c.guard[i]); await sleep(220); if (!alive) return; }
+      stopVoice(); clearInterval(clock);
+      const st = $('#callSt'); if (st && late()) st.textContent = 'Разговор 00:10';
       if (ai) {
         vg.insertAdjacentHTML('beforeend', `<div class="verdict">Голос сгенерирован нейросетью — это не ваш сын. Положите трубку и перезвоните Арману на номер из контактов.</div>`);
         $('#vgSt').textContent = 'Дипфейк распознан';
@@ -955,15 +962,17 @@ function opInfo(oid) {
 
 /* ---------- режим презентации: 7 шагов, 3 минуты ---------- */
 const PRES = [
-  {t:'Приложение клиента', dur:20, say:'Клиентская часть в стиле bcc.kz: рейтинг доверия от 0 до 100 и проверка каждого перевода ИИ — с объяснением решения.',
+  {t:'Приложение клиента', dur:15, say:'Клиентская часть в стиле bcc.kz: рейтинг доверия от 0 до 100 и проверка каждого перевода ИИ — с объяснением решения.',
    run:async tk => { toView('user', 'home'); await pw(900, tk); spot('.shield'); }},
-  {t:'Система 100 баллов', dur:30, say:'Рейтинг доверия клиента и риск каждого перевода — от 0 до 100. До 40 перевод проходит незаметно, от 70 — ИИ останавливает его и объясняет почему.',
+  {t:'Система 100 баллов', dur:25, say:'Рейтинг доверия клиента и риск каждого перевода — от 0 до 100. До 40 перевод проходит незаметно, от 70 — ИИ останавливает его и объясняет почему.',
    run:async tk => { toView('user', 'profile'); await pw(700, tk); spot('#trust100'); }},
-  {t:'Дропперство', dur:80, say:'Студента вербуют в дропперы: на карту приходят деньги незнакомых, его просят переслать 340 000 ₸ дальше. BCC AI видит транзит и останавливает перевод.',
-   run:async tk => { toView('user', 'home'); await pw(400, tk); startScen('dropper'); }},
-  {t:'Ситуационный центр', dur:30, say:'3D-карта схем мошенничества по городам и районам. Время ускорено в 4 раза: каждая вспышка — остановленная операция.',
+  {t:'Звонок «сына»', dur:40, say:'Маме звонит «сын» после аварии и просит 600 000 ₸. Голос сделан нейросетью — Voice Guard распознаёт дипфейк за 10 секунд.',
+   run:async tk => { toView('user', 'home'); await pw(400, tk); startScen('deepfake'); }},
+  {t:'Дропперство', dur:60, say:'Студента вербуют в дропперы: на карту приходят деньги незнакомых, его просят переслать 340 000 ₸ дальше. BCC AI видит транзит и останавливает перевод.',
+   run:async tk => { endScen(true); toView('user', 'home'); await pw(400, tk); startScen('dropper'); }},
+  {t:'Ситуационный центр', dur:25, say:'3D-карта схем мошенничества по городам и районам. Время ускорено в 4 раза: каждая вспышка — остановленная операция.',
    run:async () => { endScen(true); S.city = null; S.dtab = 'map'; SIM.spd = 4; toView('dev'); }},
-  {t:'Аналитика', dur:20, say:'Поток проверок в реальном времени, качество модели, каналы атак и группы риска.',
+  {t:'Аналитика', dur:15, say:'Поток проверок в реальном времени, качество модели, каналы атак и группы риска.',
    run:async () => { S.dtab = 'analytics'; toView('dev'); }}
 ];
 const PRES_TOTAL = PRES.reduce((s, x) => s + x.dur, 0);
